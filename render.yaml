@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: kosify
+    runtime: node
+    buildCommand: npm install
+    startCommand: node src/server.js
+    envVars:
+      - key: JWT_SECRET
+        value: kosify-super-secret-2026
+      - key: NODE_ENV
+        value: production
