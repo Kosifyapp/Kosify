@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kosify — Property Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #0d0f12;
+  --surface: #161a20;
+  --surface2: #1e2329;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #f0f2f5;
+  --muted: #6b7280;
+  --accent: #22c55e;
+  --accent-dim: rgba(34,197,94,0.12);
+  --accent-border: rgba(34,197,94,0.3);
+  --red: #ef4444;
+  --red-dim: rgba(239,68,68,0.12);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.12);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59,130,246,0.12);
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+button,input,select{font-family:var(--font);font-size:14px}
+
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-card{width:380px;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:2.5rem 2rem}
+.login-logo{margin-bottom:2rem;text-align:center}
+.login-logo .mark{width:48px;height:48px;background:var(--accent-dim);border:1px solid var(--accent-border);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:22px}
+.login-logo h1{font-size:20px;font-weight:600;margin-bottom:4px}
+.login-logo p{font-size:13px;color:var(--muted)}
+.field{margin-bottom:1rem}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;padding:10px 12px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;transition:border-color 0.15s}
+.field input:focus{border-color:var(--accent)}
+.btn-login{width:100%;padding:11px;background:var(--accent);color:#000;border:none;border-radius:var(--radius);font-weight:600;cursor:pointer;font-size:14px;margin-top:0.5rem;transition:opacity 0.15s}
+.btn-login:hover{opacity:0.88}
+.login-error{font-size:12px;color:var(--red);margin-top:0.5rem;text-align:center;min-height:18px}
+
+#app{display:none;height:100vh;overflow:hidden;flex-direction:row}
+#app.visible{display:flex}
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:0.5px solid var(--border);display:flex;flex-direction:column;height:100vh}
+.sidebar-top{padding:1.25rem 1rem 1rem}
+.sidebar-brand{display:flex;align-items:center;gap:10px;padding:0 0 1.25rem;border-bottom:0.5px solid var(--border)}
+.brand-mark{width:32px;height:32px;background:var(--accent-dim);border:1px solid var(--accent-border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.brand-name{font-size:15px;font-weight:600}
+.brand-sub{font-size:10px;color:var(--muted)}
+.nav{padding:1rem 0;flex:1}
+.nav-section{font-size:10px;letter-spacing:0.08em;color:var(--muted);padding:0.75rem 1rem 0.25rem;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 1rem;font-size:13px;color:var(--muted);cursor:pointer;border-radius:8px;margin:1px 8px;transition:all 0.12s}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);border:0.5px solid var(--accent-border)}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.sidebar-footer{padding:1rem;border-top:0.5px solid var(--border)}
+.sidebar-user{display:flex;align-items:center;gap:8px}
+.avatar-sm{width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1px solid var(--accent-border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--accent)}
+.user-name{font-size:12px;font-weight:500}
+.user-role{font-size:10px;color:var(--muted)}
+.logout-btn{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;padding:4px;border-radius:6px;display:flex;align-items:center}
+.logout-btn:hover{color:var(--red);background:var(--red-dim)}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{padding:1rem 1.5rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0}
+.topbar-left h2{font-size:16px;font-weight:600}
+.topbar-left p{font-size:12px;color:var(--muted)}
+.topbar-right{display:flex;gap:8px;align-items:center}
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px;border-radius:var(--radius);border:0.5px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;transition:all 0.12s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--accent);color:#000;border-color:var(--accent);font-weight:500}
+.btn-primary:hover{opacity:0.88;background:var(--accent)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-danger{color:var(--red);border-color:var(--red-dim)}
+.btn-danger:hover{background:var(--red-dim)}
+
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem}
+.card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.card-hd h3{font-size:14px;font-weight:500}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.25rem}
+.stat{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.1rem 1.25rem}
+.stat-label{font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:0.02em}
+.stat-val{font-size:24px;font-weight:600;line-height:1}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:4px}
+
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:3px 8px;border-radius:20px;font-weight:500}
+.b-green{background:var(--accent-dim);color:var(--accent)}
+.b-red{background:var(--red-dim);color:var(--red)}
+.b-amber{background:var(--amber-dim);color:var(--amber)}
+.b-blue{background:var(--blue-dim);color:var(--blue)}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:500;padding:0 0 10px;border-bottom:0.5px solid var(--border);letter-spacing:0.03em;text-transform:uppercase}
+td{padding:11px 0;border-bottom:0.5px solid var(--border);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,0.015)}
+
+.page{display:none}
+.page.active{display:block}
+
+.rooms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.room-card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--radius);padding:0.85rem;cursor:pointer;transition:all 0.12s;position:relative;overflow:hidden}
+.room-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.room-card.occupied::before{background:var(--accent)}
+.room-card.overdue::before{background:var(--red)}
+.room-card.vacant::before{background:var(--border2)}
+.room-card:hover{border-color:var(--border2);transform:translateY(-1px)}
+.room-no{font-size:20px;font-weight:600;margin-bottom:2px}
+.room-tenant{font-size:11px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-price{font-size:11px;color:var(--muted);font-family:var(--mono)}
+
+.prop-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem}
+.pfbtn{padding:5px 12px;font-size:12px;border-radius:20px;border:0.5px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;font-family:var(--font);transition:all 0.12s}
+.pfbtn.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent-border)}
+
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius-lg);padding:1.75rem;width:440px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:1.25rem}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg{margin-bottom:0.85rem}
+.fg label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.fg input,.fg select{width:100%;padding:9px 11px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text);outline:none;font-family:var(--font);font-size:13px;transition:border-color 0.15s}
+.fg input:focus,.fg select:focus{border-color:var(--accent)}
+.fg select option{background:var(--surface2)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;padding-top:1rem;border-top:0.5px solid var(--border)}
+
+.link-box{background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);padding:10px 12px;display:flex;align-items:center;gap:8px;margin:0.75rem 0}
+.link-box span{font-size:11px;color:var(--accent);font-family:var(--mono);flex:1;word-break:break-all}
+
+.bar-chart{display:flex;flex-direction:column;gap:10px}
+.bar-row{display:flex;align-items:center;gap:10px;font-size:12px}
+.bar-label{width:70px;color:var(--muted);text-align:right;flex-shrink:0;font-size:11px}
+.bar-track{flex:1;height:22px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;background:var(--accent);border-radius:4px;opacity:0.85;transition:width 0.5s}
+.bar-val{width:75px;color:var(--muted);font-family:var(--mono);font-size:11px}
+
+.search-wrap{position:relative;display:inline-flex;align-items:center}
+.search-wrap svg{position:absolute;left:9px;width:14px;height:14px;color:var(--muted);pointer-events:none}
+.search-wrap input{padding-left:30px;width:200px}
+
+.av{width:30px;height:30px;border-radius:50%;background:var(--blue-dim);border:1px solid rgba(59,130,246,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--blue);flex-shrink:0}
+
+.notify{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--surface);border:0.5px solid var(--border2);border-radius:var(--radius);padding:10px 14px;font-size:13px;z-index:999;transform:translateY(80px);opacity:0;transition:all 0.25s;max-width:280px}
+.notify.show{transform:translateY(0);opacity:1}
+.notify.success{border-color:var(--accent-border);color:var(--accent)}
+.notify.error{border-color:var(--red);color:var(--red)}
+
+.db-indicator{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.db-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:background 0.3s}
+.db-dot.connected{background:var(--accent)}
+
+.loading{text-align:center;padding:2rem;color:var(--muted);font-size:13px}
+
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+@media(max-width:700px){
+  .sidebar{width:56px;min-width:56px}
+  .brand-name,.brand-sub,.nav-section,.nav-item span,.user-name,.user-role{display:none}
+  .nav-item{justify-content:center;padding:10px}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .form-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="mark">🏠</div>
+      <h1>Kosify</h1>
+      <p>Sign in to manage your properties</p>
+    </div>
+    <div class="field"><label>Email</label><input type="email" id="l-email" placeholder="your@email.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••"></div>
+    <button class="btn-login" onclick="doLogin()">Sign in</button>
+    <div class="login-error" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <div class="brand-mark">🏠</div>
+        <div><div class="brand-name">Kosify</div><div class="brand-sub">Property Manager</div></div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Overview</div>
+      <div class="nav-item active" onclick="goto('dashboard',this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16"/></svg>
+        <span>Dashboard</span>
+      </div>
+      <div class="nav-section">Management</div>
+      <div class="nav-item" onclick="goto('rooms',this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3"/></svg>
+        <span>Rooms</span>
+      </div>
+      <div class="nav-item" onclick="goto('tenants',this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197"/></svg>
+        <span>Tenants</span>
+      </div>
+      <div class="nav-item" onclick="goto('payments',this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21l-7-4-7 4V5a2 2 0 012-2h10a2 2 0 012 2v16z"/></svg>
+        <span>Payments</span>
+      </div>
+      <div class="nav-item" onclick="goto('reports',this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        <span>Reports</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar-sm" id="sb-av">OW</div>
+        <div><div class="user-name" id="sb-name">Owner</div><div class="user-role">Admin</div></div>
+        <button class="logout-btn" onclick="doLogout()" title="Sign out">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-sub">Sunday, 10 May 2026</p>
+      </div>
+      <div class="topbar-right">
+        <div class="db-indicator">
+          <div class="db-dot" id="db-dot"></div>
+          <span id="db-label">Connecting...</span>
+        </div>
+        <select id="prop-global" onchange="renderAll()" style="padding:6px 10px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:12px">
+          <option value="all">All Properties</option>
+          <option value="0">Kosan Melati (Depok)</option>
+          <option value="1">Kosan Mawar (Bekasi)</option>
+          <option value="2">Kosan Anggrek (Bogor)</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openAdd()">+ Add Tenant</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page active" id="pg-dashboard">
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">TOTAL ROOMS</div><div class="stat-val" id="s-rooms">30</div><div class="stat-sub">3 properties</div></div>
+          <div class="stat"><div class="stat-label">OCCUPIED</div><div class="stat-val" id="s-occ">—</div><div class="stat-sub" id="s-occ-pct"></div></div>
+          <div class="stat"><div class="stat-label">MONTHLY REVENUE</div><div class="stat-val" id="s-rev">—</div><div class="stat-sub">this month</div></div>
+          <div class="stat"><div class="stat-label">OVERDUE</div><div class="stat-val" id="s-over" style="color:var(--red)">—</div><div class="stat-sub">need follow-up</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+          <div class="card">
+            <div class="card-hd"><h3>Recent payments</h3><button class="btn btn-sm" onclick="goto('payments',null)">View all</button></div>
+            <table><thead><tr><th>Tenant</th><th>Prop</th><th>Amount</th><th>Status</th></tr></thead><tbody id="d-payments"></tbody></table>
+          </div>
+          <div class="card">
+            <div class="card-hd"><h3>Needs attention</h3></div>
+            <table><thead><tr><th>Tenant</th><th>Room</th><th>Issue</th><th></th></tr></thead><tbody id="d-attention"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h3>Occupancy by property</h3></div>
+          <div class="bar-chart" id="d-occ-chart"></div>
+        </div>
+      </div>
+
+      <!-- ROOMS -->
+      <div class="page" id="pg-rooms">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+          <div class="prop-filter" id="room-tabs"></div>
+          <div style="display:flex;gap:12px;font-size:11px;color:var(--muted)">
+            <span>● <span style="color:var(--accent)">Occupied</span></span>
+            <span>● <span style="color:var(--red)">Overdue</span></span>
+            <span>● Vacant</span>
+          </div>
+        </div>
+        <div class="rooms-grid" id="room-grid"></div>
+      </div>
+
+      <!-- TENANTS -->
+      <div class="page" id="pg-tenants">
+        <div class="card">
+          <div class="card-hd">
+            <h3>All tenants</h3>
+            <div class="search-wrap">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0"/></svg>
+              <input type="text" placeholder="Search..." oninput="renderTenants(this.value)" style="padding:7px 10px 7px 30px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text);width:200px;outline:none">
+            </div>
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Room</th><th>Property</th><th>Rent/mo</th><th>Move-in</th><th>Status</th><th></th></tr></thead>
+            <tbody id="t-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PAYMENTS -->
+      <div class="page" id="pg-payments">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:1rem">
+          <select id="pay-filter" onchange="renderPayments()" style="padding:7px 10px;background:var(--surface2);border:0.5px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:12px">
+            <option value="all">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="overdue">Overdue</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="generateLinks()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+            Generate monthly links
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h3>May 2026 — Invoices</h3></div>
+          <table>
+            <thead><tr><th>Tenant</th><th>Room</th><th>Amount</th><th>Due date</th><th>Status</th><th>Payment link</th><th></th></tr></thead>
+            <tbody id="p-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="page" id="pg-reports">
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">COLLECTED (MAY)</div><div class="stat-val" id="r-col">—</div></div>
+          <div class="stat"><div class="stat-label">OUTSTANDING</div><div class="stat-val" id="r-out" style="color:var(--red)">—</div></div>
+          <div class="stat"><div class="stat-label">COLLECTION RATE</div><div class="stat-val" id="r-rate">—</div></div>
+          <div class="stat"><div class="stat-label">AVG RENT/ROOM</div><div class="stat-val" id="r-avg">—</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+          <div class="card"><div class="card-hd"><h3>Revenue — last 6 months</h3></div><div class="bar-chart" id="r-rev-chart"></div></div>
+          <div class="card"><div class="card-hd"><h3>Collected by property</h3></div><div class="bar-chart" id="r-prop-chart"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hd"><h3>Tenant payment summary</h3>
+            <button class="btn btn-sm" onclick="exportCSV()">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Export CSV
+            </button>
+          </div>
+          <table>
+            <thead><tr><th>Tenant</th><th>Property</th><th>Rent</th><th>Outstanding</th><th>Status</th></tr></thead>
+            <tbody id="r-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Tenant -->
+<div class="overlay" id="m-tenant">
+  <div class="modal">
+    <h3 id="m-title">Add new tenant</h3>
+    <div class="fg"><label>Full name</label><input id="f-name" placeholder="Budi Santoso"></div>
+    <div class="fg"><label>Phone / WhatsApp</label><input id="f-phone" placeholder="08xx-xxxx-xxxx"></div>
+    <div class="form-row">
+      <div class="fg"><label>Property</label>
+        <select id="f-prop">
+          <option value="0">Kosan Melati</option>
+          <option value="1">Kosan Mawar</option>
+          <option value="2">Kosan Anggrek</option>
+        </select>
+      </div>
+      <div class="fg"><label>Room number</label><input id="f-room" placeholder="A1"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label>Monthly rent (Rp)</label><input id="f-rent" type="number" placeholder="1500000"></div>
+      <div class="fg"><label>Move-in date</label><input id="f-movein" type="date"></div>
+    </div>
+    <div class="fg"><label>Status</label>
+      <select id="f-status">
+        <option value="unpaid">Unpaid</option>
+        <option value="paid">Paid</option>
+        <option value="overdue">Overdue</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAll()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTenant()">Save tenant</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Payment Link -->
+<div class="overlay" id="m-link">
+  <div class="modal" style="width:420px">
+    <h3 id="ml-title">Payment link</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:1rem" id="ml-sub"></p>
+    <div class="link-box">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;color:var(--muted)"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+      <span id="ml-url"></span>
+      <button class="btn btn-sm" id="copy-btn" onclick="copyLink()">Copy</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted)">Send via WhatsApp or email to tenant.</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAll()">Close</button>
+      <button class="btn btn-primary" onclick="markPaidFromModal()">✓ Mark as paid</button>
+    </div>
+  </div>
+</div>
+
+<div class="notify" id="notify"></div>
+
+<script>
+// ============================================================
+// SUPABASE CONFIG — already filled in
+// ============================================================
+const SUPABASE_URL = 'https://klsgphvctrvvjdvuywet.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtsc2dwaHZjdHJ2dmpkdnV5d2V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0MjIyNDEsImV4cCI6MjA5Mzk5ODI0MX0.VVEwQqgMfUd-HOF4sUJJ4PAaTNVIgseTaBAJQtBrNN0';
+
+// OWNER LOGIN — change these to your own
+const OWNER_EMAIL = 'owner@kosify.com';
+const OWNER_PASS  = 'kosify2026';
+
+// ============================================================
+// INIT SUPABASE
+// ============================================================
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PROPS = ['Kosan Melati','Kosan Mawar','Kosan Anggrek'];
+const PROP_ROOMS = [10, 12, 8];
+let tenants = [];
+let editId = null;
+let linkIdx = -1;
+
+// ============================================================
+// HELPERS
+// ============================================================
+function fmtRpShort(n){ return n>=1000000?'Rp '+(Math.round(n/100000)/10)+'M':'Rp '+Math.round(n/1000)+'k'; }
+function fmtRp(n){ return 'Rp '+new Intl.NumberFormat('id-ID').format(Math.round(n)); }
+function initials(name){ return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+function payLink(t){ return 'https://pay.kosify.id/inv/'+t.id+'-'+t.name.replace(/\s+/g,'-').toLowerCase()+'-may2026'; }
+function badge(s){ const m={paid:'b-green',overdue:'b-red',unpaid:'b-amber'}; return `<span class="badge ${m[s]||'b-blue'}">${s}</span>`; }
+function av(name){ return `<div class="av">${initials(name)}</div>`; }
+function propFilter(){ return document.getElementById('prop-global').value; }
+function filteredTenants(){ const pf=propFilter(); return pf==='all'?tenants:tenants.filter(t=>t.prop===parseInt(pf)); }
+function toast(msg,type='success'){ const n=document.getElementById('notify'); n.textContent=msg; n.className='notify '+type; n.classList.add('show'); setTimeout(()=>n.classList.remove('show'),2800); }
+function setDb(ok){ document.getElementById('db-dot').className='db-dot'+(ok?' connected':''); document.getElementById('db-label').textContent=ok?'Supabase connected':'Local mode'; }
+
+// ============================================================
+// LOGIN — simple client-side auth
+// ============================================================
+function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  if(email===OWNER_EMAIL && pass===OWNER_PASS){
+    sessionStorage.setItem('kf_auth','1');
+    sessionStorage.setItem('kf_user',email);
+    showApp(email);
+  } else {
+    document.getElementById('login-err').textContent='Invalid email or password.';
+  }
+}
+function showApp(email){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').classList.add('visible');
+  const name=email.split('@')[0];
+  document.getElementById('sb-name').textContent=name;
+  document.getElementById('sb-av').textContent=name[0].toUpperCase();
+  loadTenants();
+}
+function doLogout(){
+  sessionStorage.removeItem('kf_auth');
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display='flex';
+}
+document.getElementById('l-pass').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+if(sessionStorage.getItem('kf_auth')) showApp(sessionStorage.getItem('kf_user')||'owner@kosify.com');
+
+// ============================================================
+// SUPABASE DATA
+// ============================================================
+async function loadTenants(){
+  try {
+    const { data, error } = await db.from('tenants').select('*').order('id');
+    if(error) throw error;
+    tenants = data || [];
+    setDb(true);
+    // If empty, seed with demo data
+    if(tenants.length===0) await seedDemo();
+    renderAll();
+  } catch(e){
+    console.warn('Supabase error, using local:', e.message);
+    setDb(false);
+    tenants = JSON.parse(localStorage.getItem('kf_tenants')||'[]');
+    if(tenants.length===0) tenants = demoData();
+    renderAll();
+  }
+}
+
+async function seedDemo(){
+  const demo = demoData();
+  const { data, error } = await db.from('tenants').insert(demo.map(t=>({
+    name:t.name, phone:t.phone, prop:t.prop, room:t.room,
+    rent:t.rent, movein:t.movein, status:t.status
+  }))).select();
+  if(!error && data) tenants = data;
+}
+
+function demoData(){
+  return [
+    {name:'Andi Wijaya',phone:'081234567890',prop:0,room:'A1',rent:1500000,movein:'2024-01-15',status:'paid'},
+    {name:'Sari Dewi',phone:'082345678901',prop:0,room:'A2',rent:1500000,movein:'2023-11-01',status:'paid'},
+    {name:'Budi Santoso',phone:'083456789012',prop:0,room:'B1',rent:1800000,movein:'2025-03-10',status:'overdue'},
+    {name:'Rina Kusuma',phone:'084567890123',prop:0,room:'B2',rent:1800000,movein:'2024-07-20',status:'unpaid'},
+    {name:'Doni Prasetyo',phone:'085678901234',prop:1,room:'C1',rent:1400000,movein:'2024-09-05',status:'paid'},
+    {name:'Maya Putri',phone:'086789012345',prop:1,room:'C2',rent:1400000,movein:'2025-01-12',status:'paid'},
+    {name:'Hendra Saputra',phone:'087890123456',prop:1,room:'D1',rent:1600000,movein:'2024-05-18',status:'overdue'},
+    {name:'Lina Octavia',phone:'088901234567',prop:1,room:'D2',rent:1600000,movein:'2023-08-30',status:'paid'},
+    {name:'Fajar Nugroho',phone:'089012345678',prop:2,room:'E1',rent:1300000,movein:'2025-02-01',status:'unpaid'},
+    {name:'Wulan Sari',phone:'081122334455',prop:2,room:'E2',rent:1300000,movein:'2024-12-15',status:'paid'},
+  ];
+}
+
+async function dbInsert(t){
+  try {
+    const {data,error}=await db.from('tenants').insert([{name:t.name,phone:t.phone,prop:t.prop,room:t.room,rent:t.rent,movein:t.movein,status:t.status}]).select();
+    if(error) throw error;
+    return data[0];
+  } catch(e){ console.warn('Insert failed:',e.message); return {...t,id:Date.now()}; }
+}
+async function dbUpdate(id,fields){
+  try {
+    const {error}=await db.from('tenants').update(fields).eq('id',id);
+    if(error) throw error;
+  } catch(e){ console.warn('Update failed:',e.message); }
+}
+async function dbDelete(id){
+  try {
+    const {error}=await db.from('tenants').delete().eq('id',id);
+    if(error) throw error;
+  } catch(e){ console.warn('Delete failed:',e.message); }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function goto(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pg-'+page).classList.add('active');
+  document.getElementById('page-title').textContent=page.charAt(0).toUpperCase()+page.slice(1);
+  if(el) el.classList.add('active');
+  else document.querySelectorAll('.nav-item').forEach(n=>{ if(n.textContent.trim().toLowerCase().includes(page)) n.classList.add('active'); });
+  if(page==='dashboard') renderDashboard();
+  if(page==='rooms') renderRooms();
+  if(page==='tenants') renderTenants();
+  if(page==='payments') renderPayments();
+  if(page==='reports') renderReports();
+}
+function renderAll(){ renderDashboard(); }
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const ft=filteredTenants();
+  const total=propFilter()==='all'?PROP_ROOMS.reduce((a,b)=>a+b,0):PROP_ROOMS[parseInt(propFilter())];
+  document.getElementById('s-rooms').textContent=total;
+  document.getElementById('s-occ').textContent=ft.length;
+  document.getElementById('s-occ-pct').textContent=Math.round(ft.length/total*100)+'% occupancy';
+  document.getElementById('s-rev').textContent=fmtRpShort(ft.reduce((a,t)=>a+t.rent,0));
+  document.getElementById('s-over').textContent=ft.filter(t=>t.status==='overdue').length;
+
+  const paid5=ft.filter(t=>t.status==='paid').slice(0,5);
+  document.getElementById('d-payments').innerHTML=paid5.map(t=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">${av(t.name)}<span>${t.name}</span></div></td>
+    <td style="color:var(--muted)">${PROPS[t.prop].split(' ')[1]}</td>
+    <td style="font-family:var(--mono);font-size:12px">${fmtRpShort(t.rent)}</td>
+    <td>${badge(t.status)}</td>
+  </tr>`).join('')||'<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:1rem">No paid tenants</td></tr>';
+
+  const attn=ft.filter(t=>t.status!=='paid').slice(0,5);
+  document.getElementById('d-attention').innerHTML=attn.map(t=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">${av(t.name)}<span>${t.name}</span></div></td>
+    <td style="color:var(--muted)">${t.room}</td>
+    <td>${badge(t.status)}</td>
+    <td><button class="btn btn-sm" onclick="showLink(${tenants.indexOf(t)})">Link</button></td>
+  </tr>`).join('')||'<tr><td colspan="4" style="color:var(--muted);text-align:center;padding:1rem">All paid! 🎉</td></tr>';
+
+  document.getElementById('d-occ-chart').innerHTML=PROPS.map((p,i)=>{
+    const o=tenants.filter(t=>t.prop===i).length;
+    const pct=Math.round(o/PROP_ROOMS[i]*100);
+    return `<div class="bar-row"><div class="bar-label">${p.split(' ')[1]}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><div class="bar-val">${o}/${PROP_ROOMS[i]} · ${pct}%</div></div>`;
+  }).join('');
+}
+
+// ============================================================
+// ROOMS
+// ============================================================
+function renderRooms(propIdx){
+  if(propIdx===undefined) propIdx=-1;
+  const tabs=document.getElementById('room-tabs');
+  if(!tabs.children.length) tabs.innerHTML=['All',...PROPS].map((p,i)=>`<button class="pfbtn ${i===0?'active':''}" onclick="setRoomProp(${i-1},this)">${i===0?'All':p.split(' ')[1]}</button>`).join('');
+  const rooms=[];
+  PROPS.forEach((p,pi)=>{
+    if(propIdx>=0&&pi!==propIdx) return;
+    for(let r=1;r<=PROP_ROOMS[pi];r++){
+      const letter=String.fromCharCode(65+pi*2+Math.floor((r-1)/5));
+      const num=((r-1)%5)+1;
+      const rId=letter+num;
+      const t=tenants.find(t=>t.prop===pi&&t.room===rId);
+      rooms.push({pi,p,rId,t});
+    }
+  });
+  document.getElementById('room-grid').innerHTML=rooms.map(r=>{
+    const cls=r.t?(r.t.status==='overdue'?'overdue':'occupied'):'vacant';
+    return `<div class="room-card ${cls}">
+      <div class="room-no">${r.rId}</div>
+      <div class="room-tenant">${r.t?r.t.name:'Vacant'}</div>
+      <div class="room-price">${r.p.split(' ')[1]} · ${r.t?fmtRpShort(r.t.rent):'Available'}</div>
+      ${r.t?`<div style="margin-top:6px">${badge(r.t.status)}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function setRoomProp(idx,el){ document.querySelectorAll('.pfbtn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); renderRooms(idx); }
+
+// ============================================================
+// TENANTS
+// ============================================================
+function renderTenants(filter=''){
+  const ft=propFilter()==='all'?tenants:tenants.filter(t=>t.prop===parseInt(propFilter()));
+  const list=filter?ft.filter(t=>t.name.toLowerCase().includes(filter.toLowerCase())||t.room.toLowerCase().includes(filter.toLowerCase())):ft;
+  document.getElementById('t-table').innerHTML=list.map(t=>{
+    const i=tenants.indexOf(t);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${av(t.name)}<div><div>${t.name}</div><div style="font-size:11px;color:var(--muted)">${t.phone}</div></div></div></td>
+      <td style="font-family:var(--mono)">${t.room}</td>
+      <td style="color:var(--muted)">${PROPS[t.prop]}</td>
+      <td style="font-family:var(--mono);font-size:12px">${fmtRpShort(t.rent)}</td>
+      <td style="color:var(--muted)">${t.movein}</td>
+      <td>${badge(t.status)}</td>
+      <td><div style="display:flex;gap:4px">
+        <button class="btn btn-sm" onclick="editTenant(${i})">✏️</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteTenant(${i})">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:1.5rem">No tenants found</td></tr>';
+}
+
+// ============================================================
+// PAYMENTS
+// ============================================================
+function renderPayments(){
+  const filter=document.getElementById('pay-filter').value;
+  const ft=filteredTenants();
+  const list=filter==='all'?ft:ft.filter(t=>t.status===filter);
+  document.getElementById('p-table').innerHTML=list.map(t=>{
+    const i=tenants.indexOf(t);
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${av(t.name)}<span>${t.name}</span></div></td>
+      <td style="font-family:var(--mono)">${PROPS[t.prop].split(' ')[1]} ${t.room}</td>
+      <td style="font-family:var(--mono);font-size:12px">${fmtRpShort(t.rent)}</td>
+      <td style="color:${t.status==='overdue'?'var(--red)':'var(--muted)'};font-size:12px">5 May 2026</td>
+      <td>${badge(t.status)}</td>
+      <td><button class="btn btn-sm" onclick="showLink(${i})">🔗 Link</button></td>
+      <td>${t.status!=='paid'?`<button class="btn btn-sm btn-primary" onclick="markPaid(${i})">✓ Paid</button>`:''}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:1.5rem">No records</td></tr>';
+}
+function generateLinks(){ const u=filteredTenants().filter(t=>t.status!=='paid'); toast(u.length+' payment links generated for May 2026!','success'); }
+
+// ============================================================
+// REPORTS
+// ============================================================
+function renderReports(){
+  const ft=filteredTenants();
+  const paid=ft.filter(t=>t.status==='paid');
+  const col=paid.reduce((a,t)=>a+t.rent,0);
+  const out=ft.filter(t=>t.status!=='paid').reduce((a,t)=>a+t.rent,0);
+  document.getElementById('r-col').textContent=fmtRpShort(col);
+  document.getElementById('r-out').textContent=fmtRpShort(out);
+  document.getElementById('r-rate').textContent=ft.length?Math.round(paid.length/ft.length*100)+'%':'—';
+  document.getElementById('r-avg').textContent=ft.length?fmtRpShort(ft.reduce((a,t)=>a+t.rent,0)/ft.length):'—';
+  const months=['Dec','Jan','Feb','Mar','Apr','May'];
+  const seed=[28,30,32,29,34,col/1000000||27];
+  const maxR=Math.max(...seed);
+  document.getElementById('r-rev-chart').innerHTML=months.map((m,i)=>`<div class="bar-row"><div class="bar-label">${m}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(seed[i]/maxR*100)}%"></div></div><div class="bar-val">Rp ${Math.round(seed[i]*10)/10}M</div></div>`).join('');
+  const pv=PROPS.map((_,i)=>tenants.filter(t=>t.prop===i&&t.status==='paid').reduce((a,t)=>a+t.rent,0));
+  const maxP=Math.max(...pv,1);
+  document.getElementById('r-prop-chart').innerHTML=PROPS.map((p,i)=>`<div class="bar-row"><div class="bar-label">${p.split(' ')[1]}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(pv[i]/maxP*100)}%"></div></div><div class="bar-val">${fmtRpShort(pv[i])}</div></div>`).join('');
+  document.getElementById('r-table').innerHTML=ft.map(t=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px">${av(t.name)}<span>${t.name}</span></div></td>
+    <td style="color:var(--muted)">${PROPS[t.prop]}</td>
+    <td style="font-family:var(--mono);font-size:12px">${fmtRpShort(t.rent)}</td>
+    <td style="color:${t.status!=='paid'?'var(--red)':'var(--muted)'};font-family:var(--mono);font-size:12px">${t.status!=='paid'?fmtRpShort(t.rent):'—'}</td>
+    <td>${badge(t.status)}</td>
+  </tr>`).join('');
+}
+function exportCSV(){
+  const rows=[['Name','Phone','Property','Room','Rent','Move-in','Status']];
+  filteredTenants().forEach(t=>rows.push([t.name,t.phone,PROPS[t.prop],t.room,t.rent,t.movein,t.status]));
+  const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='kosify-report-may2026.csv'; a.click();
+  toast('CSV exported!','success');
+}
+
+// ============================================================
+// TENANT CRUD
+// ============================================================
+function openAdd(){ editId=null; document.getElementById('m-title').textContent='Add new tenant'; ['f-name','f-phone','f-room'].forEach(id=>document.getElementById(id).value=''); document.getElementById('f-prop').value='0'; document.getElementById('f-rent').value=''; document.getElementById('f-movein').value=''; document.getElementById('f-status').value='unpaid'; document.getElementById('m-tenant').classList.add('open'); }
+function editTenant(i){ editId=tenants[i].id; const t=tenants[i]; document.getElementById('m-title').textContent='Edit tenant'; document.getElementById('f-name').value=t.name; document.getElementById('f-phone').value=t.phone; document.getElementById('f-prop').value=t.prop; document.getElementById('f-room').value=t.room; document.getElementById('f-rent').value=t.rent; document.getElementById('f-movein').value=t.movein; document.getElementById('f-status').value=t.status; document.getElementById('m-tenant').classList.add('open'); }
+
+async function saveTenant(){
+  const fields={name:document.getElementById('f-name').value.trim()||'New Tenant',phone:document.getElementById('f-phone').value.trim(),prop:parseInt(document.getElementById('f-prop').value),room:document.getElementById('f-room').value.trim()||'X1',rent:parseInt(document.getElementById('f-rent').value)||1500000,movein:document.getElementById('f-movein').value||'2026-05-10',status:document.getElementById('f-status').value};
+  if(editId){
+    await dbUpdate(editId,fields);
+    const i=tenants.findIndex(t=>t.id===editId);
+    if(i>=0) tenants[i]={...tenants[i],...fields};
+    toast('Tenant updated.','success');
+  } else {
+    const saved=await dbInsert(fields);
+    tenants.push(saved);
+    toast('Tenant added.','success');
+  }
+  closeAll(); renderTenants(); renderDashboard();
+}
+
+async function deleteTenant(i){
+  if(!confirm('Delete '+tenants[i].name+'?')) return;
+  await dbDelete(tenants[i].id);
+  tenants.splice(i,1);
+  renderTenants(); renderDashboard();
+  toast('Tenant removed.','success');
+}
+
+async function markPaid(i){
+  await dbUpdate(tenants[i].id,{status:'paid'});
+  tenants[i].status='paid';
+  renderPayments(); renderDashboard();
+  toast(tenants[i].name+' marked as paid.','success');
+}
+function markPaidFromModal(){ if(linkIdx<0) return; markPaid(linkIdx); closeAll(); }
+
+// ============================================================
+// LINK MODAL
+// ============================================================
+function showLink(i){ linkIdx=i; const t=tenants[i]; document.getElementById('ml-title').textContent='Payment link — '+t.name; document.getElementById('ml-sub').textContent=PROPS[t.prop]+' · Room '+t.room+' · '+fmtRp(t.rent)+'/mo'; document.getElementById('ml-url').textContent=payLink(t); document.getElementById('copy-btn').textContent='Copy'; document.getElementById('m-link').classList.add('open'); }
+function copyLink(){ navigator.clipboard.writeText(document.getElementById('ml-url').textContent).catch(()=>{}); document.getElementById('copy-btn').textContent='Copied!'; setTimeout(()=>document.getElementById('copy-btn').textContent='Copy',1800); }
+
+function closeAll(){ document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('open')); }
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) closeAll(); }));
+</script>
+</body>
+</html>
